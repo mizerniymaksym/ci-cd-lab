@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Domain\AbstractEntity;
 use App\Interfaces\ExportableInterface;
 use App\Interfaces\LoggerInterface;
-use App\Domain\AbstractEntity;
 
 class EntityService
 {
