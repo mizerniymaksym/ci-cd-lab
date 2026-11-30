@@ -21,12 +21,12 @@ class StorePlaceRequest extends FormRequest
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
-{
-    return [
-        'name' => ['required', 'string', 'min:2', 'max:255'],
-        'address' => ['required', 'string', 'max:255'],
-        'latitude' => ['required', 'numeric', 'between:-90,90'],
-        'longitude' => ['required', 'numeric', 'between:-180,180'],
-    ];
-}
+    {
+        return [
+            'name' => ['required', 'string', 'min:2', 'max:255'],
+            'address' => ['required', 'string', 'max:255'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+        ];
+    }
 }

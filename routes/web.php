@@ -1,22 +1,14 @@
 <?php
 
 use App\Http\Controllers\PlaceController;
+use App\Http\Controllers\SystemController;
 use App\Http\Controllers\TrafficReportController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::view('/', 'welcome')->name('home');
 
-Route::get('/health', fn () => response()->json([
-    'status' => 'OK',
-    'timestamp' => now(),
-]))->name('health');
-
-Route::get('/about', fn () => response()->json([
-    'system' => 'RouteWise — GPS-навігатор',
-    'version' => '0.5.0',
-]))->name('about');
+Route::get('/health', [SystemController::class, 'health'])->name('health');
+Route::get('/about', [SystemController::class, 'about'])->name('about');
 
 Route::prefix('places')->name('places.')->group(function () {
     Route::get('/', [PlaceController::class, 'index'])->name('index');
