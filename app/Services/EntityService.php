@@ -6,7 +6,7 @@ namespace App\Services;
 
 use App\Interfaces\ExportableInterface;
 use App\Interfaces\LoggerInterface;
-use App\Models\AbstractEntity;
+use App\Domain\AbstractEntity;
 
 class EntityService
 {
