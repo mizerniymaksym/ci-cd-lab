@@ -4,27 +4,30 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-class Place extends AbstractEntity
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class Place extends Model
 {
-    public function __construct(
-        int $id,
-        string $createdAt,
-        private string $name,
-        private float $latitude,
-        private float $longitude
-    ) {
-        parent::__construct($id, $createdAt);
+    use HasFactory;
+
+    protected $fillable = [
+        'category_id', 'name', 'address',
+        'latitude', 'longitude', 'is_verified',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'latitude' => 'float',
+            'longitude' => 'float',
+            'is_verified' => 'boolean',
+        ];
     }
 
-    public function getDetails(): string
+    public function category(): BelongsTo
     {
-        return sprintf(
-            'Місце #%d: %s (%.4f, %.4f), створено %s',
-            $this->id,
-            $this->name,
-            $this->latitude,
-            $this->longitude,
-            $this->createdAt
-        );
+        return $this->belongsTo(Category::class);
     }
 }

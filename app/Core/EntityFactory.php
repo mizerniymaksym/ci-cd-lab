@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Core;
 
-use App\Models\AbstractEntity;
-use App\Models\Place;
-use App\Models\Route;
+use App\Domain\AbstractEntity;
+use App\Domain\Place;
+use App\Domain\Route;
 use InvalidArgumentException;
 
 class EntityFactory
