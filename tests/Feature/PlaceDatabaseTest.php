@@ -26,7 +26,7 @@ class PlaceDatabaseTest extends TestCase
         ]);
         $place->tags()->attach($tag);
 
-        $this->getJson('/places')
+        $this->getJson('/api/places')
             ->assertOk()
             ->assertJsonFragment(['name' => 'Ратуша'])
             ->assertJsonFragment(['name' => 'Культура'])
@@ -38,7 +38,7 @@ class PlaceDatabaseTest extends TestCase
         $category = Category::factory()->create();
         $tags = Tag::factory()->count(2)->create();
 
-        $response = $this->withHeaders($this->admin)->postJson('/places', [
+        $response = $this->withHeaders($this->admin)->postJson('/api/places', [
             'category_id' => $category->id,
             'name' => 'Залізничний вокзал',
             'address' => 'пл. Привокзальна, 1, Івано-Франківськ',
@@ -72,7 +72,7 @@ class PlaceDatabaseTest extends TestCase
         $place->tags()->attach($oldTags);
 
         $this->withHeaders($this->admin)
-            ->putJson("/places/{$place->id}", ['tags' => [$newTag->id]])
+            ->putJson("/api/places/{$place->id}", ['tags' => [$newTag->id]])
             ->assertOk();
 
         $this->assertDatabaseCount('place_tag', 1);
@@ -85,7 +85,7 @@ class PlaceDatabaseTest extends TestCase
         $place->tags()->attach(Tag::factory()->count(2)->create());
 
         $this->withHeaders($this->admin)
-            ->deleteJson("/places/{$place->id}")
+            ->deleteJson("/api/places/{$place->id}")
             ->assertOk();
 
         $this->assertDatabaseMissing('places', ['id' => $place->id]);
@@ -95,7 +95,7 @@ class PlaceDatabaseTest extends TestCase
 
     public function test_store_rejects_unknown_category_and_tags(): void
     {
-        $this->withHeaders($this->admin)->postJson('/places', [
+        $this->withHeaders($this->admin)->postJson('/api/places', [
             'category_id' => 999,
             'name' => 'Привид',
             'address' => 'нізвідки',
