@@ -19,6 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: [
             'places',
             'places/*',
+            'categories',
+            'categories/*',
+            'tags',
+            'tags/*',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

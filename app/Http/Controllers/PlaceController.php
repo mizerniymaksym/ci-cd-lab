@@ -4,125 +4,93 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Place;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 
 class PlaceController extends Controller
 {
-    private array $places = [
-        [
-            'id' => 1,
-            'category_id' => 1,
-            'name' => 'Ратуша',
-            'address' => 'пл. Ринок, 1, Івано-Франківськ',
-            'latitude' => 48.9226,
-            'longitude' => 24.7111,
-            'is_verified' => true,
-        ],
-        [
-            'id' => 2,
-            'category_id' => 2,
-            'name' => 'Карпатський національний університет',
-            'address' => 'вул. Шевченка, 57, Івано-Франківськ',
-            'latitude' => 48.9155,
-            'longitude' => 24.7095,
-            'is_verified' => true,
-        ],
-        [
-            'id' => 3,
-            'category_id' => 3,
-            'name' => 'Залізничний вокзал',
-            'address' => 'пл. Привокзальна, 1, Івано-Франківськ',
-            'latitude' => 48.9147,
-            'longitude' => 24.7175,
-            'is_verified' => false,
-        ],
-    ];
-
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        $places = Place::query()
+            ->with(['category:id,name,slug', 'tags'])
+            ->when($request->filled('category_id'), fn ($query) => $query->where('category_id', $request->integer('category_id')))
+            ->when($request->boolean('verified'), fn ($query) => $query->where('is_verified', true))
+            ->latest()
+            ->paginate(15);
+
         return response()->json([
             'status' => 'success',
-            'data' => $this->places,
-        ], 200);
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
+            'data' => $places,
+        ]);
     }
 
     public function store(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'min:2', 'max:255'],
-            'address' => ['required', 'string', 'max:255'],
-            'latitude' => ['required', 'numeric', 'between:-90,90'],
-            'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'category_id' => ['required', 'integer', 'min:1'],
-        ]);
+        $validated = $request->validate($this->rules());
 
-        $newPlace = [
-            'id' => count($this->places) + 1,
-            'category_id' => (int) $validated['category_id'],
-            'name' => $validated['name'],
-            'address' => $validated['address'],
-            'latitude' => (float) $validated['latitude'],
-            'longitude' => (float) $validated['longitude'],
-            'is_verified' => false,
-        ];
-
-        $this->places[] = $newPlace;
+        $place = Place::create(Arr::except($validated, ['tags']));
+        $place->tags()->sync($validated['tags'] ?? []);
+        $place->load(['category:id,name,slug', 'tags']);
 
         return response()->json([
             'status' => 'created',
-            'data' => $newPlace,
+            'data' => $place,
         ], 201);
     }
 
-    public function show(string $id): JsonResponse
+    public function show(Place $place): JsonResponse
     {
-        $placeId = (int) $id;
-
-        foreach ($this->places as $place) {
-            if ($place['id'] === $placeId) {
-                return response()->json([
-                    'status' => 'success',
-                    'data' => $place,
-                ], 200);
-            }
-        }
+        $place->load(['category', 'tags']);
 
         return response()->json([
-            'status' => 'error',
-            'message' => 'Місце із зазначеним ідентифікатором не знайдено.',
-        ], 404);
+            'status' => 'success',
+            'data' => $place,
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function update(Request $request, Place $place): JsonResponse
     {
-        //
+        $validated = $request->validate($this->rules(isUpdate: true));
+
+        $place->update(Arr::except($validated, ['tags']));
+
+        if (array_key_exists('tags', $validated)) {
+            $place->tags()->sync($validated['tags'] ?? []);
+        }
+
+        $place->load(['category:id,name,slug', 'tags']);
+
+        return response()->json([
+            'status' => 'updated',
+            'data' => $place,
+        ]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
+    public function destroy(Place $place): JsonResponse
     {
-        //
+        $place->delete();
+
+        return response()->json([
+            'status' => 'deleted',
+        ]);
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
+    private function rules(bool $isUpdate = false): array
     {
-        //
+        $required = $isUpdate ? 'sometimes' : 'required';
+
+        return [
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'name' => [$required, 'string', 'min:2', 'max:255'],
+            'address' => [$required, 'string', 'max:255'],
+            'latitude' => [$required, 'numeric', 'between:-90,90'],
+            'longitude' => [$required, 'numeric', 'between:-180,180'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'is_verified' => ['sometimes', 'boolean'],
+            'tags' => ['nullable', 'array'],
+            'tags.*' => ['integer', 'distinct', 'exists:tags,id'],
+        ];
     }
 }
