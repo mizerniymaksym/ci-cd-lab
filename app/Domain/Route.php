@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Models;
+namespace App\Domain;
 
 use App\Interfaces\ExportableInterface;
 use App\Traits\JsonExportTrait;
