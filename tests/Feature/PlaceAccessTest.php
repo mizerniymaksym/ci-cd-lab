@@ -26,7 +26,7 @@ class PlaceAccessTest extends TestCase
 
     public function test_request_without_admin_header_is_blocked_by_middleware(): void
     {
-        $this->postJson('/places', $this->payload())
+        $this->postJson('/api/places', $this->payload())
             ->assertStatus(403)
             ->assertJson(['status' => 'access_denied']);
     }
@@ -34,7 +34,7 @@ class PlaceAccessTest extends TestCase
     public function test_request_with_admin_header_passes_middleware(): void
     {
         $this->withHeaders(['X-User-Role' => 'admin'])
-            ->postJson('/places', $this->payload())
+            ->postJson('/api/places', $this->payload())
             ->assertStatus(201)
             ->assertHeader('X-Security-Policy', 'Enforced');
     }
@@ -43,17 +43,17 @@ class PlaceAccessTest extends TestCase
     {
         $place = Place::factory()->create();
 
-        $this->deleteJson("/places/{$place->id}")->assertStatus(403);
+        $this->deleteJson("/api/places/{$place->id}")->assertStatus(403);
         $this->assertDatabaseHas('places', ['id' => $place->id]);
     }
 
     public function test_places_list_returns_ok(): void
     {
-        $this->getJson('/places')->assertStatus(200);
+        $this->getJson('/api/places')->assertStatus(200);
     }
 
     public function test_unknown_place_returns_not_found(): void
     {
-        $this->getJson('/places/999')->assertStatus(404);
+        $this->getJson('/api/places/999')->assertStatus(404);
     }
 }

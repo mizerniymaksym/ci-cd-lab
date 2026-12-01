@@ -4,50 +4,95 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ValidationMessages;
 use App\Models\Category;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
 
 class CategoryController extends Controller
 {
-    public function index(): JsonResponse
+    use ValidationMessages;
+
+    public function index(): View
     {
         $categories = Category::query()
             ->withCount('places')
             ->orderBy('name')
             ->get();
 
-        return response()->json([
-            'status' => 'success',
-            'data' => $categories,
+        return view('categories.index', compact('categories'));
+    }
+
+    public function show(Category $category): View
+    {
+        $places = $category->places()
+            ->with('tags')
+            ->orderBy('name')
+            ->paginate(10);
+
+        return view('categories.show', compact('category', 'places'));
+    }
+
+    public function create(): View
+    {
+        return view('categories.create', [
+            'category' => new Category(['is_active' => true, 'color' => '#0d6efd']),
         ]);
     }
 
-    public function show(Category $category): JsonResponse
+    public function store(Request $request): RedirectResponse
     {
-        $category->load('places.tags');
+        $category = Category::create($this->validateCategory($request));
 
-        return response()->json([
-            'status' => 'success',
-            'data' => $category,
-        ]);
+        return redirect()
+            ->route('categories.index')
+            ->with('success', "Категорію «{$category->name}» створено.");
     }
 
-    public function store(Request $request): JsonResponse
+    public function edit(Category $category): View
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'slug' => ['required', 'string', 'max:100', 'alpha_dash', 'unique:categories,slug'],
+        return view('categories.edit', compact('category'));
+    }
+
+    public function update(Request $request, Category $category): RedirectResponse
+    {
+        $category->update($this->validateCategory($request, $category));
+
+        return redirect()
+            ->route('categories.index')
+            ->with('success', "Категорію «{$category->name}» оновлено.");
+    }
+
+    public function destroy(Category $category): RedirectResponse
+    {
+        $name = $category->name;
+        $category->delete();
+
+        return redirect()
+            ->route('categories.index')
+            ->with('success', "Категорію «{$name}» видалено. Її місця залишились без категорії.");
+    }
+
+    private function validateCategory(Request $request, ?Category $category = null): array
+    {
+        $request->merge([
+            'slug' => $request->input('slug') ?: Str::slug((string) $request->input('name')),
+        ]);
+
+        return $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:100'],
+            'slug' => ['required', 'string', 'max:100', 'alpha_dash', Rule::unique('categories', 'slug')->ignore($category?->id)],
             'icon' => ['nullable', 'string', 'max:50'],
             'color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'is_active' => ['sometimes', 'boolean'],
+            'is_active' => ['boolean'],
+        ], $this->messages(), [
+            'name' => 'Назва',
+            'slug' => 'Slug',
+            'icon' => 'Іконка',
+            'color' => 'Колір',
         ]);
-
-        $category = Category::create($validated);
-
-        return response()->json([
-            'status' => 'created',
-            'data' => $category,
-        ], 201);
     }
 }
