@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\PlaceController;
+use App\Http\Controllers\TagController;
 use App\Http\Controllers\TrafficReportController;
 use App\Models\Category;
 use App\Models\Place;
@@ -17,6 +19,8 @@ Route::get('/', function () {
 })->name('home');
 
 Route::resource('places', PlaceController::class);
+Route::resource('categories', CategoryController::class);
+Route::resource('tags', TagController::class)->except('show');
 
 Route::get('/health', fn () => response()->json([
     'status' => 'OK',

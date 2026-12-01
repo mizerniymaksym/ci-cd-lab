@@ -15,12 +15,18 @@
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="mainNav">
-                <ul class="navbar-nav me-auto">
+            <ul class="navbar-nav me-auto">
                     <li class="nav-item">
                         <a @class(['nav-link', 'active' => request()->routeIs('home')]) href="{{ route('home') }}">Головна</a>
                     </li>
                     <li class="nav-item">
                         <a @class(['nav-link', 'active' => request()->routeIs('places.*')]) href="{{ route('places.index') }}">Місця</a>
+                    </li>
+                    <li class="nav-item">
+                        <a @class(['nav-link', 'active' => request()->routeIs('categories.*')]) href="{{ route('categories.index') }}">Категорії</a>
+                    </li>
+                    <li class="nav-item">
+                        <a @class(['nav-link', 'active' => request()->routeIs('tags.*')]) href="{{ route('tags.index') }}">Теги</a>
                     </li>
                 </ul>
                 <a href="{{ route('places.create') }}" class="btn btn-outline-light btn-sm">+ Додати місце</a>
