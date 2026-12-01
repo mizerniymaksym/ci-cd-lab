@@ -12,10 +12,10 @@ class CheckAdminRole
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->isMethod('post') && $request->header('X-User-Role') !== 'admin') {
+        if (! $request->isMethodSafe() && $request->header('X-User-Role') !== 'admin') {
             return response()->json([
                 'status' => 'access_denied',
-                'message' => 'Відхилено: керувати базою місць може лише адміністратор (потрібен заголовок X-User-Role: admin).',
+                'message' => 'Відхилено: змінювати дані може лише адміністратор (потрібен заголовок X-User-Role: admin).',
             ], 403);
         }
 
