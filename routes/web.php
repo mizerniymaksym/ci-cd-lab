@@ -1,11 +1,22 @@
 <?php
 
+use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\TrafficReportController;
+use App\Models\Category;
+use App\Models\Place;
+use App\Models\Tag;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
-});
+    return view('home', [
+        'placesCount' => Place::count(),
+        'verifiedCount' => Place::where('is_verified', true)->count(),
+        'categoriesCount' => Category::count(),
+        'tagsCount' => Tag::count(),
+    ]);
+})->name('home');
+
+Route::resource('places', PlaceController::class);
 
 Route::get('/health', fn () => response()->json([
     'status' => 'OK',
