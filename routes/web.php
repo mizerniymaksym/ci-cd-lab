@@ -4,6 +4,7 @@ use App\Http\Controllers\HealthCheckController;
 use App\Http\Controllers\Web\CategoryController;
 use App\Http\Controllers\Web\HomeController;
 use App\Http\Controllers\Web\PlaceController;
+use App\Http\Controllers\Web\SentryTestController;
 use App\Http\Controllers\Web\TagController;
 use App\Http\Controllers\Web\WebAuthController;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +27,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('places', PlaceController::class)->except(['index', 'show']);
     Route::resource('categories', CategoryController::class)->except(['index', 'show']);
     Route::resource('tags', TagController::class)->except(['index', 'show']);
+    Route::get('/debug/sentry', SentryTestController::class)->name('debug.sentry');
 });
 
 Route::resource('places', PlaceController::class)->only(['index', 'show']);
