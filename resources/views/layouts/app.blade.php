@@ -15,7 +15,7 @@
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="mainNav">
-            <ul class="navbar-nav me-auto">
+                <ul class="navbar-nav me-auto">
                     <li class="nav-item">
                         <a @class(['nav-link', 'active' => request()->routeIs('home')]) href="{{ route('home') }}">Головна</a>
                     </li>
@@ -29,7 +29,37 @@
                         <a @class(['nav-link', 'active' => request()->routeIs('tags.*')]) href="{{ route('tags.index') }}">Теги</a>
                     </li>
                 </ul>
-                <a href="{{ route('places.create') }}" class="btn btn-outline-light btn-sm">+ Додати місце</a>
+
+                <ul class="navbar-nav ms-auto align-items-lg-center">
+                    @guest
+                        <li class="nav-item">
+                            <a @class(['nav-link', 'active' => request()->routeIs('login')]) href="{{ route('login') }}">Увійти</a>
+                        </li>
+                        <li class="nav-item">
+                            <a @class(['nav-link', 'active' => request()->routeIs('register')]) href="{{ route('register') }}">Реєстрація</a>
+                        </li>
+                    @endguest
+
+                    @auth
+                        <li class="nav-item me-lg-2">
+                            <a href="{{ route('places.create') }}" class="btn btn-outline-light btn-sm">+ Додати місце</a>
+                        </li>
+                        <li class="nav-item">
+                            <span class="nav-link text-info">
+                                {{ auth()->user()->name }}
+                                @if (auth()->user()->isAdmin())
+                                    <span class="badge text-bg-warning ms-1">адмін</span>
+                                @endif
+                            </span>
+                        </li>
+                        <li class="nav-item">
+                            <form action="{{ route('logout') }}" method="POST" class="d-inline">
+                                @csrf
+                                <button type="submit" class="btn btn-link nav-link">Вийти</button>
+                            </form>
+                        </li>
+                    @endauth
+                </ul>
             </div>
         </div>
     </nav>

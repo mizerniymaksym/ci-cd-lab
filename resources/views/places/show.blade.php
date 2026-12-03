@@ -17,6 +17,14 @@
                 <dt class="col-sm-3">Категорія</dt>
                 <dd class="col-sm-9">{{ $place->category?->name ?? 'Без категорії' }}</dd>
 
+                <dt class="col-sm-3">Власник</dt>
+                <dd class="col-sm-9">
+                    {{ $place->user?->name ?? '—' }}
+                    @if (auth()->id() !== null && auth()->id() === $place->user_id)
+                        <span class="badge text-bg-info">ви</span>
+                    @endif
+                </dd>
+
                 <dt class="col-sm-3">Адреса</dt>
                 <dd class="col-sm-9">{{ $place->address }}</dd>
 
@@ -47,13 +55,17 @@
             </dl>
         </div>
         <div class="card-footer bg-white d-flex gap-2">
-            <a href="{{ route('places.edit', $place) }}" class="btn btn-warning">Редагувати</a>
-            <form action="{{ route('places.destroy', $place) }}" method="POST"
-                  onsubmit="return confirm('Дійсно видалити це місце?');">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn btn-danger">Видалити</button>
-            </form>
+            @can('update', $place)
+                <a href="{{ route('places.edit', $place) }}" class="btn btn-warning">Редагувати</a>
+            @endcan
+            @can('delete', $place)
+                <form action="{{ route('places.destroy', $place) }}" method="POST"
+                      onsubmit="return confirm('Дійсно видалити це місце?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger">Видалити</button>
+                </form>
+            @endcan
             <a href="{{ route('places.index') }}" class="btn btn-secondary ms-auto">До списку</a>
         </div>
     </div>

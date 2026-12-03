@@ -38,6 +38,8 @@ class CategoryController extends Controller
 
     public function create(): View
     {
+        $this->authorize('create', Category::class);
+
         return view('categories.create', [
             'category' => new Category(['is_active' => true, 'color' => '#0d6efd']),
         ]);
@@ -45,6 +47,7 @@ class CategoryController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $this->authorize('create', Category::class);
         $category = Category::create($this->validateCategory($request));
 
         return redirect()
@@ -54,11 +57,14 @@ class CategoryController extends Controller
 
     public function edit(Category $category): View
     {
+        $this->authorize('update', $category);
+
         return view('categories.edit', compact('category'));
     }
 
     public function update(Request $request, Category $category): RedirectResponse
     {
+        $this->authorize('update', $category);
         $category->update($this->validateCategory($request, $category));
 
         return redirect()
@@ -68,6 +74,7 @@ class CategoryController extends Controller
 
     public function destroy(Category $category): RedirectResponse
     {
+        $this->authorize('delete', $category);
         $name = $category->name;
         $category->delete();
 
