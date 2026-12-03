@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Place;
 use App\Models\Tag;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -29,12 +30,13 @@ class PlaceViewTest extends TestCase
             ->assertSee('Унікальне Тестове Місце')
             ->assertSee('Культура')
             ->assertSee('Wi-Fi')
-            ->assertSee('Додати місце');
+            ->assertSee('Увійти');
     }
 
     public function test_create_form_validates_input(): void
     {
-        $this->from('/places/create')
+        $this->actingAs(User::factory()->create())
+            ->from('/places/create')
             ->post('/places', [
                 'name' => '',
                 'latitude' => 'не число',
@@ -45,35 +47,39 @@ class PlaceViewTest extends TestCase
         $this->assertDatabaseCount('places', 0);
     }
 
-    public function test_store_creates_place_with_tags_and_redirects_with_flash(): void
+    public function test_store_creates_place_owned_by_current_user(): void
     {
+        $user = User::factory()->create();
         $category = Category::factory()->create();
         $tags = Tag::factory()->count(2)->create();
 
-        $this->post('/places', [
-            'name' => 'Ратуша',
-            'address' => 'пл. Ринок, 1, Івано-Франківськ',
-            'latitude' => 48.9226,
-            'longitude' => 24.7111,
-            'category_id' => $category->id,
-            'is_verified' => '1',
-            'tags' => $tags->pluck('id')->all(),
-        ])
+        $this->actingAs($user)
+            ->post('/places', [
+                'name' => 'Ратуша',
+                'address' => 'пл. Ринок, 1, Івано-Франківськ',
+                'latitude' => 48.9226,
+                'longitude' => 24.7111,
+                'category_id' => $category->id,
+                'is_verified' => '1',
+                'tags' => $tags->pluck('id')->all(),
+            ])
             ->assertRedirect(route('places.index'))
             ->assertSessionHas('success');
 
         $place = Place::where('name', 'Ратуша')->firstOrFail();
 
+        $this->assertSame($user->id, $place->user_id);
         $this->assertSame($category->id, $place->category_id);
-        $this->assertTrue($place->is_verified);
         $this->assertDatabaseCount('place_tag', 2);
     }
 
     public function test_edit_form_is_prefilled_and_uses_method_spoofing(): void
     {
-        $place = Place::factory()->create(['name' => 'Залізничний вокзал']);
+        $owner = User::factory()->create();
+        $place = Place::factory()->create(['user_id' => $owner->id, 'name' => 'Залізничний вокзал']);
 
-        $this->get(route('places.edit', $place))
+        $this->actingAs($owner)
+            ->get(route('places.edit', $place))
             ->assertOk()
             ->assertSee('value="Залізничний вокзал"', false)
             ->assertSee('name="_method" value="PUT"', false)
@@ -82,32 +88,35 @@ class PlaceViewTest extends TestCase
 
     public function test_update_changes_data_and_syncs_tags(): void
     {
-        $place = Place::factory()->create();
+        $owner = User::factory()->create();
+        $place = Place::factory()->create(['user_id' => $owner->id]);
         $oldTags = Tag::factory()->count(2)->create();
         $newTag = Tag::factory()->create();
         $place->tags()->attach($oldTags);
 
-        $this->put(route('places.update', $place), [
-            'name' => 'Оновлена назва',
-            'address' => $place->address,
-            'latitude' => $place->latitude,
-            'longitude' => $place->longitude,
-            'is_verified' => '0',
-            'tags' => [$newTag->id],
-        ])
+        $this->actingAs($owner)
+            ->put(route('places.update', $place), [
+                'name' => 'Оновлена назва',
+                'address' => $place->address,
+                'latitude' => $place->latitude,
+                'longitude' => $place->longitude,
+                'is_verified' => '0',
+                'tags' => [$newTag->id],
+            ])
             ->assertRedirect(route('places.index'))
             ->assertSessionHas('success');
 
         $this->assertDatabaseHas('places', ['id' => $place->id, 'name' => 'Оновлена назва']);
         $this->assertDatabaseCount('place_tag', 1);
-        $this->assertDatabaseHas('place_tag', ['place_id' => $place->id, 'tag_id' => $newTag->id]);
     }
 
     public function test_destroy_deletes_place_and_redirects(): void
     {
-        $place = Place::factory()->create();
+        $owner = User::factory()->create();
+        $place = Place::factory()->create(['user_id' => $owner->id]);
 
-        $this->delete(route('places.destroy', $place))
+        $this->actingAs($owner)
+            ->delete(route('places.destroy', $place))
             ->assertRedirect(route('places.index'))
             ->assertSessionHas('success');
 

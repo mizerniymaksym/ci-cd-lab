@@ -23,6 +23,10 @@ class User extends Authenticatable
         'remember_token',
     ];
 
+    protected $attributes = [
+        'is_admin' => false,
+    ];
+
     protected function casts(): array
     {
         return [

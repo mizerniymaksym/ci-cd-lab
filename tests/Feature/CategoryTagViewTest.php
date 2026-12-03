@@ -7,12 +7,18 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Place;
 use App\Models\Tag;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CategoryTagViewTest extends TestCase
 {
     use RefreshDatabase;
+
+    private function admin(): User
+    {
+        return User::factory()->admin()->create();
+    }
 
     public function test_category_page_lists_only_its_places(): void
     {
@@ -28,11 +34,12 @@ class CategoryTagViewTest extends TestCase
 
     public function test_slug_is_generated_from_name_when_empty(): void
     {
-        $this->post(route('categories.store'), [
-            'name' => 'Gas Stations',
-            'slug' => '',
-            'is_active' => '1',
-        ])->assertRedirect(route('categories.index'));
+        $this->actingAs($this->admin())
+            ->post(route('categories.store'), [
+                'name' => 'Gas Stations',
+                'slug' => '',
+                'is_active' => '1',
+            ])->assertRedirect(route('categories.index'));
 
         $this->assertDatabaseHas('categories', ['name' => 'Gas Stations', 'slug' => 'gas-stations']);
     }
@@ -41,11 +48,12 @@ class CategoryTagViewTest extends TestCase
     {
         $category = Category::factory()->create(['slug' => 'zapravky']);
 
-        $this->put(route('categories.update', $category), [
-            'name' => 'Заправки АЗС',
-            'slug' => 'zapravky',
-            'is_active' => '1',
-        ])
+        $this->actingAs($this->admin())
+            ->put(route('categories.update', $category), [
+                'name' => 'Заправки АЗС',
+                'slug' => 'zapravky',
+                'is_active' => '1',
+            ])
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('categories.index'));
 
@@ -56,9 +64,21 @@ class CategoryTagViewTest extends TestCase
     {
         Tag::factory()->create(['name' => 'Wi-Fi', 'slug' => 'wi-fi']);
 
-        $this->post(route('tags.store'), ['name' => 'Wi-Fi'])
+        $this->actingAs($this->admin())
+            ->post(route('tags.store'), ['name' => 'Wi-Fi'])
             ->assertSessionHasErrors('name');
 
         $this->assertDatabaseCount('tags', 1);
+    }
+
+    public function test_driver_cannot_delete_category(): void
+    {
+        $category = Category::factory()->create();
+
+        $this->actingAs(User::factory()->create())
+            ->delete(route('categories.destroy', $category))
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('categories', ['id' => $category->id]);
     }
 }

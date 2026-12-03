@@ -7,14 +7,14 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Place;
 use App\Models\Tag;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class PlaceDatabaseTest extends TestCase
 {
     use RefreshDatabase;
-
-    private array $admin = ['X-User-Role' => 'admin'];
 
     public function test_can_fetch_places_with_relations(): void
     {
@@ -26,19 +26,22 @@ class PlaceDatabaseTest extends TestCase
         ]);
         $place->tags()->attach($tag);
 
-        $this->getJson('/api/places')
+        $this->getJson('/api/v1/places')
             ->assertOk()
-            ->assertJsonFragment(['name' => 'Ратуша'])
-            ->assertJsonFragment(['name' => 'Культура'])
-            ->assertJsonFragment(['name' => 'Wi-Fi']);
+            ->assertJsonPath('data.0.name', 'Ратуша')
+            ->assertJsonPath('data.0.category.name', 'Культура')
+            ->assertJsonPath('data.0.tags.0.name', 'Wi-Fi');
     }
 
     public function test_can_create_place_with_category_and_tags_in_database(): void
     {
+        $user = User::factory()->create();
         $category = Category::factory()->create();
         $tags = Tag::factory()->count(2)->create();
 
-        $response = $this->withHeaders($this->admin)->postJson('/api/places', [
+        Sanctum::actingAs($user);
+
+        $response = $this->postJson('/api/v1/places', [
             'category_id' => $category->id,
             'name' => 'Залізничний вокзал',
             'address' => 'пл. Привокзальна, 1, Івано-Франківськ',
@@ -47,11 +50,13 @@ class PlaceDatabaseTest extends TestCase
             'tags' => $tags->pluck('id')->all(),
         ]);
 
-        $response->assertCreated();
+        $response->assertCreated()
+            ->assertJsonPath('data.owner_id', $user->id);
 
         $this->assertDatabaseHas('places', [
             'name' => 'Залізничний вокзал',
             'category_id' => $category->id,
+            'user_id' => $user->id,
         ]);
 
         $placeId = $response->json('data.id');
@@ -66,13 +71,15 @@ class PlaceDatabaseTest extends TestCase
 
     public function test_update_syncs_tags(): void
     {
-        $place = Place::factory()->create();
+        $owner = User::factory()->create();
+        $place = Place::factory()->create(['user_id' => $owner->id]);
         $oldTags = Tag::factory()->count(2)->create();
         $newTag = Tag::factory()->create();
         $place->tags()->attach($oldTags);
 
-        $this->withHeaders($this->admin)
-            ->putJson("/api/places/{$place->id}", ['tags' => [$newTag->id]])
+        Sanctum::actingAs($owner);
+
+        $this->putJson("/api/v1/places/{$place->id}", ['tags' => [$newTag->id]])
             ->assertOk();
 
         $this->assertDatabaseCount('place_tag', 1);
@@ -81,12 +88,14 @@ class PlaceDatabaseTest extends TestCase
 
     public function test_deleting_place_cascades_to_pivot_table(): void
     {
-        $place = Place::factory()->create();
+        $owner = User::factory()->create();
+        $place = Place::factory()->create(['user_id' => $owner->id]);
         $place->tags()->attach(Tag::factory()->count(2)->create());
 
-        $this->withHeaders($this->admin)
-            ->deleteJson("/api/places/{$place->id}")
-            ->assertOk();
+        Sanctum::actingAs($owner);
+
+        $this->deleteJson("/api/v1/places/{$place->id}")
+            ->assertNoContent();
 
         $this->assertDatabaseMissing('places', ['id' => $place->id]);
         $this->assertDatabaseCount('place_tag', 0);
@@ -95,7 +104,9 @@ class PlaceDatabaseTest extends TestCase
 
     public function test_store_rejects_unknown_category_and_tags(): void
     {
-        $this->withHeaders($this->admin)->postJson('/api/places', [
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->postJson('/api/v1/places', [
             'category_id' => 999,
             'name' => 'Привид',
             'address' => 'нізвідки',
