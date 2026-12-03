@@ -33,6 +33,7 @@
 
 <div class="mb-3">
     <span class="form-label d-block">Теги</span>
+    <input type="hidden" name="tags" value="">
     @forelse ($tags as $tag)
         <div class="form-check form-check-inline">
             <input class="form-check-input" type="checkbox" name="tags[]" id="tag_{{ $tag->id }}"

@@ -2,22 +2,24 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Api;
+namespace App\Http\Controllers\Api\V1;
 
-use App\Http\Controllers\Concerns\ValidationMessages;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Category\StoreCategoryRequest;
+use App\Http\Requests\Category\UpdateCategoryRequest;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
+use App\Services\CategoryService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
-use Illuminate\Validation\Rule;
 use OpenApi\Attributes as OA;
 
 class CategoryController extends Controller
 {
-    use ValidationMessages;
+    public function __construct(
+        private readonly CategoryService $categoryService
+    ) {}
 
     #[OA\Get(
         path: '/categories',
@@ -31,9 +33,7 @@ class CategoryController extends Controller
     )]
     public function index(): AnonymousResourceCollection
     {
-        return CategoryResource::collection(
-            Category::query()->withCount('places')->orderBy('name')->get()
-        );
+        return CategoryResource::collection($this->categoryService->listWithPlacesCount());
     }
 
     #[OA\Get(
@@ -73,11 +73,11 @@ class CategoryController extends Controller
             new OA\Response(response: 422, description: 'Помилка валідації'),
         ]
     )]
-    public function store(Request $request): JsonResponse
+    public function store(StoreCategoryRequest $request): JsonResponse
     {
         $this->authorize('create', Category::class);
 
-        $category = Category::create($request->validate($this->rules(), $this->messages()));
+        $category = $this->categoryService->create($request->validated());
 
         return (new CategoryResource($category))->response()->setStatusCode(201);
     }
@@ -96,13 +96,11 @@ class CategoryController extends Controller
             new OA\Response(response: 422, description: 'Помилка валідації'),
         ]
     )]
-    public function update(Request $request, Category $category): CategoryResource
+    public function update(UpdateCategoryRequest $request, Category $category): CategoryResource
     {
         $this->authorize('update', $category);
 
-        $category->update($request->validate($this->rules($category), $this->messages()));
-
-        return new CategoryResource($category);
+        return new CategoryResource($this->categoryService->update($category, $request->validated()));
     }
 
     #[OA\Delete(
@@ -121,21 +119,8 @@ class CategoryController extends Controller
     {
         $this->authorize('delete', $category);
 
-        $category->delete();
+        $this->categoryService->delete($category);
 
         return response()->noContent();
-    }
-
-    private function rules(?Category $category = null): array
-    {
-        $required = $category ? 'sometimes' : 'required';
-
-        return [
-            'name' => [$required, 'string', 'min:2', 'max:100'],
-            'slug' => [$required, 'string', 'max:100', 'alpha_dash', Rule::unique('categories', 'slug')->ignore($category?->id)],
-            'icon' => ['nullable', 'string', 'max:50'],
-            'color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'is_active' => ['sometimes', 'boolean'],
-        ];
     }
 }

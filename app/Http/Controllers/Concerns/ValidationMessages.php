@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Concerns;
 
 trait ValidationMessages
 {
-    protected function messages(): array
+    public function messages(): array
     {
         return [
             'required' => 'Поле «:attribute» є обовʼязковим.',
