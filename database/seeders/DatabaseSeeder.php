@@ -15,16 +15,21 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        User::factory()->admin()->create([
+            'name' => 'Адміністратор',
+            'email' => 'admin@routewise.test',
+        ]);
+
+        $drivers = collect([
+            User::factory()->create(['name' => 'Водій Максим', 'email' => 'driver@routewise.test']),
+            User::factory()->create(['name' => 'Водій Олена', 'email' => 'olena@routewise.test']),
         ]);
 
         $tags = Tag::factory()->count(10)->create();
 
         Category::factory()
             ->count(5)
-            ->has(Place::factory()->count(6))
+            ->has(Place::factory()->count(6)->recycle($drivers))
             ->create();
 
         Place::all()->each(function (Place $place) use ($tags): void {
