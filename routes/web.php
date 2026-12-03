@@ -1,23 +1,15 @@
 <?php
 
-use App\Http\Controllers\CategoryController;
-use App\Http\Controllers\PlaceController;
-use App\Http\Controllers\TagController;
-use App\Http\Controllers\TrafficReportController;
-use App\Http\Controllers\WebAuthController;
-use App\Models\Category;
-use App\Models\Place;
-use App\Models\Tag;
+use App\Http\Controllers\HealthCheckController;
+use App\Http\Controllers\Web\CategoryController;
+use App\Http\Controllers\Web\HomeController;
+use App\Http\Controllers\Web\PlaceController;
+use App\Http\Controllers\Web\TagController;
+use App\Http\Controllers\Web\WebAuthController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('home', [
-        'placesCount' => Place::count(),
-        'verifiedCount' => Place::where('is_verified', true)->count(),
-        'categoriesCount' => Category::count(),
-        'tagsCount' => Tag::count(),
-    ]);
-})->name('home');
+Route::get('/', HomeController::class)->name('home');
+Route::get('/health', HealthCheckController::class)->name('health');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [WebAuthController::class, 'showLoginForm'])->name('login');
@@ -39,16 +31,3 @@ Route::middleware('auth')->group(function () {
 Route::resource('places', PlaceController::class)->only(['index', 'show']);
 Route::resource('categories', CategoryController::class)->only(['index', 'show']);
 Route::resource('tags', TagController::class)->only(['index']);
-
-Route::get('/health', fn () => response()->json([
-    'status' => 'OK',
-    'timestamp' => now(),
-]))->name('health');
-
-Route::get('/about', fn () => response()->json([
-    'system' => 'RouteWise — GPS-навігатор',
-    'version' => '0.8.0',
-]))->name('about');
-
-Route::get('/traffic-reports', [TrafficReportController::class, 'index'])
-    ->name('traffic-reports.index');

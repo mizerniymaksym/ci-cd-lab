@@ -2,22 +2,24 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Api;
+namespace App\Http\Controllers\Api\V1;
 
-use App\Http\Controllers\Concerns\ValidationMessages;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Tag\StoreTagRequest;
+use App\Http\Requests\Tag\UpdateTagRequest;
 use App\Http\Resources\TagResource;
 use App\Models\Tag;
+use App\Services\TagService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
-use Illuminate\Validation\Rule;
 use OpenApi\Attributes as OA;
 
 class TagController extends Controller
 {
-    use ValidationMessages;
+    public function __construct(
+        private readonly TagService $tagService
+    ) {}
 
     #[OA\Get(
         path: '/tags',
@@ -31,9 +33,7 @@ class TagController extends Controller
     )]
     public function index(): AnonymousResourceCollection
     {
-        return TagResource::collection(
-            Tag::query()->withCount('places')->orderBy('name')->get()
-        );
+        return TagResource::collection($this->tagService->listWithPlacesCount());
     }
 
     #[OA\Post(
@@ -55,11 +55,11 @@ class TagController extends Controller
             new OA\Response(response: 422, description: 'Помилка валідації'),
         ]
     )]
-    public function store(Request $request): JsonResponse
+    public function store(StoreTagRequest $request): JsonResponse
     {
         $this->authorize('create', Tag::class);
 
-        $tag = Tag::create($request->validate($this->rules(), $this->messages()));
+        $tag = $this->tagService->create($request->validated());
 
         return (new TagResource($tag))->response()->setStatusCode(201);
     }
@@ -78,13 +78,11 @@ class TagController extends Controller
             new OA\Response(response: 422, description: 'Помилка валідації'),
         ]
     )]
-    public function update(Request $request, Tag $tag): TagResource
+    public function update(UpdateTagRequest $request, Tag $tag): TagResource
     {
         $this->authorize('update', $tag);
 
-        $tag->update($request->validate($this->rules($tag), $this->messages()));
-
-        return new TagResource($tag);
+        return new TagResource($this->tagService->update($tag, $request->validated()));
     }
 
     #[OA\Delete(
@@ -103,18 +101,8 @@ class TagController extends Controller
     {
         $this->authorize('delete', $tag);
 
-        $tag->delete();
+        $this->tagService->delete($tag);
 
         return response()->noContent();
-    }
-
-    private function rules(?Tag $tag = null): array
-    {
-        $required = $tag ? 'sometimes' : 'required';
-
-        return [
-            'name' => [$required, 'string', 'max:50', Rule::unique('tags', 'name')->ignore($tag?->id)],
-            'slug' => [$required, 'string', 'max:50', 'alpha_dash', Rule::unique('tags', 'slug')->ignore($tag?->id)],
-        ];
     }
 }

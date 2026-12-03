@@ -2,22 +2,25 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Api;
+namespace App\Http\Controllers\Api\V1;
 
-use App\Http\Controllers\Concerns\ValidationMessages;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Place\StorePlaceRequest;
+use App\Http\Requests\Place\UpdatePlaceRequest;
 use App\Http\Resources\PlaceResource;
 use App\Models\Place;
+use App\Services\PlaceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
-use Illuminate\Support\Arr;
 use OpenApi\Attributes as OA;
 
 class PlaceController extends Controller
 {
-    use ValidationMessages;
+    public function __construct(
+        private readonly PlaceService $placeService
+    ) {}
 
     #[OA\Get(
         path: '/places',
@@ -39,14 +42,9 @@ class PlaceController extends Controller
     )]
     public function index(Request $request): AnonymousResourceCollection
     {
-        $places = Place::query()
-            ->with(['category', 'tags'])
-            ->when($request->filled('category_id'), fn ($query) => $query->where('category_id', $request->integer('category_id')))
-            ->orderByDesc('id')
-            ->paginate(10)
-            ->withQueryString();
-
-        return PlaceResource::collection($places);
+        return PlaceResource::collection(
+            $this->placeService->getPaginatedList($request->only('category_id'))
+        );
     }
 
     #[OA\Get(
@@ -95,19 +93,13 @@ class PlaceController extends Controller
             new OA\Response(response: 422, description: 'Помилка валідації вхідних даних'),
         ]
     )]
-    public function store(Request $request): JsonResponse
+    public function store(StorePlaceRequest $request): JsonResponse
     {
         $this->authorize('create', Place::class);
 
-        $validated = $request->validate($this->rules(), $this->messages());
+        $place = $this->placeService->create($request->validated(), $request->user());
 
-        $place = Place::create([
-            ...Arr::except($validated, ['tags']),
-            'user_id' => $request->user()->id,
-        ]);
-        $place->tags()->sync($validated['tags'] ?? []);
-
-        return (new PlaceResource($place->load(['category', 'tags'])))
+        return (new PlaceResource($place))
             ->response()
             ->setStatusCode(201);
     }
@@ -137,19 +129,13 @@ class PlaceController extends Controller
             new OA\Response(response: 422, description: 'Помилка валідації'),
         ]
     )]
-    public function update(Request $request, Place $place): PlaceResource
+    public function update(UpdatePlaceRequest $request, Place $place): PlaceResource
     {
         $this->authorize('update', $place);
 
-        $validated = $request->validate($this->rules(isUpdate: true), $this->messages());
-
-        $place->update(Arr::except($validated, ['tags']));
-
-        if (array_key_exists('tags', $validated)) {
-            $place->tags()->sync($validated['tags'] ?? []);
-        }
-
-        return new PlaceResource($place->load(['category', 'tags']));
+        return new PlaceResource(
+            $this->placeService->update($place, $request->validated())
+        );
     }
 
     #[OA\Delete(
@@ -169,25 +155,8 @@ class PlaceController extends Controller
     {
         $this->authorize('delete', $place);
 
-        $place->delete();
+        $this->placeService->delete($place);
 
         return response()->noContent();
-    }
-
-    private function rules(bool $isUpdate = false): array
-    {
-        $required = $isUpdate ? 'sometimes' : 'required';
-
-        return [
-            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
-            'name' => [$required, 'string', 'min:2', 'max:255'],
-            'address' => [$required, 'string', 'max:255'],
-            'latitude' => [$required, 'numeric', 'between:-90,90'],
-            'longitude' => [$required, 'numeric', 'between:-180,180'],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'is_verified' => ['sometimes', 'boolean'],
-            'tags' => ['nullable', 'array'],
-            'tags.*' => ['integer', 'distinct', 'exists:tags,id'],
-        ];
     }
 }

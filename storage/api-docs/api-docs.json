@@ -18,7 +18,7 @@
                     "Auth"
                 ],
                 "summary": "Реєстрація водія та отримання Bearer-токена",
-                "operationId": "5d4fa5d5607ed675ba93907e1fc94534",
+                "operationId": "e6d1fcf1feab4f92eacb72353c6dfbcd",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -72,7 +72,7 @@
                     "Auth"
                 ],
                 "summary": "Автентифікація користувача та отримання Bearer-токена",
-                "operationId": "67d6d0fdd54fba132e1b6f55ca254183",
+                "operationId": "72bf786ad8ff53c7391309c836350a8d",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -135,7 +135,7 @@
                     "Auth"
                 ],
                 "summary": "Відкликати поточний токен",
-                "operationId": "28d48c13fca984400ac8de99f54ee13a",
+                "operationId": "5660f1ae61b95f0283dfc205d5ffdad5",
                 "responses": {
                     "200": {
                         "description": "Токен видалено"
@@ -157,7 +157,7 @@
                     "Auth"
                 ],
                 "summary": "Дані поточного користувача",
-                "operationId": "bc2032a379aa97707ccc61511897c120",
+                "operationId": "0fadd24761c66bfa1bfdc46dea94c0dd",
                 "responses": {
                     "200": {
                         "description": "Профіль",
@@ -186,7 +186,7 @@
                     "Categories"
                 ],
                 "summary": "Список категорій з кількістю місць",
-                "operationId": "b1b247b2b491b0491c3c728dc33f23f0",
+                "operationId": "2eb9088f8a869db09d83eaa9c605312f",
                 "responses": {
                     "200": {
                         "description": "Список категорій",
@@ -213,7 +213,7 @@
                     "Categories"
                 ],
                 "summary": "Створити категорію (лише адміністратор)",
-                "operationId": "c86cd7a85ad06a4fe905bfab62146952",
+                "operationId": "7bdbe2d756cdbeeb0e8332a71bfde4a0",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -277,7 +277,7 @@
                     "Categories"
                 ],
                 "summary": "Категорія разом з її місцями (звʼязок 1:M)",
-                "operationId": "486849467f411ec5e4bdf111f50ede87",
+                "operationId": "4e846dc2578e3be376fef50f753a1859",
                 "parameters": [
                     {
                         "name": "id",
@@ -302,7 +302,7 @@
                     "Categories"
                 ],
                 "summary": "Оновити категорію (лише адміністратор)",
-                "operationId": "b648463d94e0caf7b8d842a1008789b2",
+                "operationId": "1288a970d20e27471ee65193d80a7376",
                 "parameters": [
                     {
                         "name": "id",
@@ -348,7 +348,7 @@
                     "Categories"
                 ],
                 "summary": "Видалити категорію (лише адміністратор)",
-                "operationId": "491dfe5b6b58b480181690ede6550e44",
+                "operationId": "b44a8c51f51902cd21c41c92ba0076f2",
                 "parameters": [
                     {
                         "name": "id",
@@ -383,7 +383,7 @@
                     "Places"
                 ],
                 "summary": "Список місць із пагінацією",
-                "operationId": "46c44db56fdfd0342848f146c205dc19",
+                "operationId": "95b4c1fb1a0892152f5bd387a3186eb1",
                 "parameters": [
                     {
                         "name": "category_id",
@@ -430,7 +430,7 @@
                     "Places"
                 ],
                 "summary": "Створити нове місце (власником стає поточний користувач)",
-                "operationId": "a4df955a3de13a5fa6d3d33c6278ebd4",
+                "operationId": "e937ae2388b1c5d50882af9a75606b0a",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -526,7 +526,7 @@
                     "Places"
                 ],
                 "summary": "Отримати місце за ідентифікатором",
-                "operationId": "8b047e2c39e8d13d7c73c06e485ef2c0",
+                "operationId": "8b559782160caa43c98637b34d79ed28",
                 "parameters": [
                     {
                         "name": "id",
@@ -563,7 +563,7 @@
                     "Places"
                 ],
                 "summary": "Оновити місце (лише автор або адміністратор)",
-                "operationId": "7cf0b8ed73a44f449d4c2d180ab05c44",
+                "operationId": "21cb37d93dfc9b2a62a2fb474cbae62e",
                 "parameters": [
                     {
                         "name": "id",
@@ -632,7 +632,7 @@
                     "Places"
                 ],
                 "summary": "Видалити місце (лише автор або адміністратор)",
-                "operationId": "804601098c61e5b5bc20c7907b8745a5",
+                "operationId": "3daf2c6f228ce7ceae8cee248de45fc5",
                 "parameters": [
                     {
                         "name": "id",
@@ -670,7 +670,7 @@
                     "Tags"
                 ],
                 "summary": "Список тегів з кількістю позначених місць",
-                "operationId": "566a70c4a8ca7c7dd9a6d666f64728a6",
+                "operationId": "44e566f210617617ba349c4ce2f3f496",
                 "responses": {
                     "200": {
                         "description": "Список тегів",
@@ -697,7 +697,7 @@
                     "Tags"
                 ],
                 "summary": "Створити тег (лише адміністратор)",
-                "operationId": "c2812b6e11418dc90bfd41147c2c78c9",
+                "operationId": "d06461a498f6935a10c35b2074d7a626",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -749,7 +749,7 @@
                     "Tags"
                 ],
                 "summary": "Оновити тег (лише адміністратор)",
-                "operationId": "41d027b67a1dbcae41406e06a4333598",
+                "operationId": "ca6c3a3b555a05ce17207c37d75ae54a",
                 "parameters": [
                     {
                         "name": "id",
@@ -795,7 +795,7 @@
                     "Tags"
                 ],
                 "summary": "Видалити тег (лише адміністратор)",
-                "operationId": "20ff72ee52cc57bcbdf81b4fdf09ed8f",
+                "operationId": "a97bb125a879909d71d6a58036e1c8b6",
                 "parameters": [
                     {
                         "name": "id",
