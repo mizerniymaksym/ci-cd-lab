@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\ValidationMessages;
 use App\Models\Category;
 use App\Models\Place;
 use App\Models\Tag;
@@ -14,10 +15,12 @@ use Illuminate\View\View;
 
 class PlaceController extends Controller
 {
+    use ValidationMessages;
+
     public function index(Request $request): View
     {
         $places = Place::query()
-            ->with(['category', 'tags'])
+            ->with(['category', 'tags', 'user'])
             ->when($request->filled('category_id'), fn ($query) => $query->where('category_id', $request->integer('category_id')))
             ->orderByDesc('id')
             ->paginate(10)
@@ -30,13 +33,15 @@ class PlaceController extends Controller
 
     public function show(Place $place): View
     {
-        $place->load(['category', 'tags']);
+        $place->load(['category', 'tags', 'user']);
 
         return view('places.show', compact('place'));
     }
 
     public function create(): View
     {
+        $this->authorize('create', Place::class);
+
         return view('places.create', [
             'place' => new Place(['is_verified' => false]),
             'categories' => Category::query()->orderBy('name')->get(),
@@ -46,9 +51,15 @@ class PlaceController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $this->authorize('create', Place::class);
+
         $validated = $request->validate($this->rules(), $this->messages(), $this->attributes());
 
-        $place = Place::create(Arr::except($validated, ['tags']));
+        // Власник запису — поточний користувач, а не значення з форми
+        $place = Place::create([
+            ...Arr::except($validated, ['tags']),
+            'user_id' => $request->user()->id,
+        ]);
         $place->tags()->sync($validated['tags'] ?? []);
 
         return redirect()
@@ -58,6 +69,8 @@ class PlaceController extends Controller
 
     public function edit(Place $place): View
     {
+        $this->authorize('update', $place);
+
         $place->load('tags');
 
         return view('places.edit', [
@@ -69,12 +82,11 @@ class PlaceController extends Controller
 
     public function update(Request $request, Place $place): RedirectResponse
     {
+        $this->authorize('update', $place);
+
         $validated = $request->validate($this->rules(), $this->messages(), $this->attributes());
 
         $place->update(Arr::except($validated, ['tags']));
-
-        // Якщо зняти всі чекбокси, браузер не надсилає поле tags зовсім,
-        // тому ?? [] відв'язує всі теги — саме те, що хотів користувач.
         $place->tags()->sync($validated['tags'] ?? []);
 
         return redirect()
@@ -84,6 +96,8 @@ class PlaceController extends Controller
 
     public function destroy(Place $place): RedirectResponse
     {
+        $this->authorize('delete', $place);
+
         $name = $place->name;
         $place->delete();
 
@@ -104,18 +118,6 @@ class PlaceController extends Controller
             'is_verified' => ['boolean'],
             'tags' => ['nullable', 'array'],
             'tags.*' => ['integer', 'exists:tags,id'],
-        ];
-    }
-
-    private function messages(): array
-    {
-        return [
-            'required' => 'Поле «:attribute» є обовʼязковим.',
-            'min' => 'Поле «:attribute» має містити щонайменше :min символи.',
-            'max' => 'Поле «:attribute» не може бути довшим за :max символів.',
-            'numeric' => 'Поле «:attribute» має бути числом.',
-            'between' => 'Поле «:attribute» має бути в межах від :min до :max.',
-            'exists' => 'Обране значення поля «:attribute» не існує.',
         ];
     }
 

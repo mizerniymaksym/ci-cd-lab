@@ -28,11 +28,14 @@ class TagController extends Controller
 
     public function create(): View
     {
+        $this->authorize('create', Tag::class);
+
         return view('tags.create', ['tag' => new Tag]);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        $this->authorize('create', Tag::class);
         $tag = Tag::create($this->validateTag($request));
 
         return redirect()
@@ -42,11 +45,14 @@ class TagController extends Controller
 
     public function edit(Tag $tag): View
     {
+        $this->authorize('update', $tag);
+
         return view('tags.edit', compact('tag'));
     }
 
     public function update(Request $request, Tag $tag): RedirectResponse
     {
+        $this->authorize('update', $tag);
         $tag->update($this->validateTag($request, $tag));
 
         return redirect()
@@ -56,6 +62,7 @@ class TagController extends Controller
 
     public function destroy(Tag $tag): RedirectResponse
     {
+        $this->authorize('delete', $tag);
         $name = $tag->name;
         $tag->delete();
 

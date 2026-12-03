@@ -5,7 +5,9 @@
 @section('content')
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="h2 mb-0">Місця</h1>
-        <a href="{{ route('places.create') }}" class="btn btn-primary">Додати місце</a>
+        @can('create', App\Models\Place::class)
+            <a href="{{ route('places.create') }}" class="btn btn-primary">Додати місце</a>
+        @endcan
     </div>
 
     <form method="GET" action="{{ route('places.index') }}" class="row g-2 align-items-end mb-3">
@@ -36,7 +38,7 @@
                     <th>Назва</th>
                     <th>Категорія</th>
                     <th>Теги</th>
-                    <th>Адреса</th>
+                    <th>Власник</th>
                     <th>Статус</th>
                     <th class="text-end">Дії</th>
                 </tr>
@@ -54,7 +56,12 @@
                                 <span class="text-muted small">—</span>
                             @endforelse
                         </td>
-                        <td class="small">{{ $place->address }}</td>
+                        <td class="small">
+                            {{ $place->user?->name ?? '—' }}
+                            @if (auth()->id() !== null && auth()->id() === $place->user_id)
+                                <span class="badge text-bg-info">ви</span>
+                            @endif
+                        </td>
                         <td>
                             @if ($place->is_verified)
                                 <span class="badge text-bg-success">Перевірено</span>
@@ -64,13 +71,17 @@
                         </td>
                         <td class="text-end text-nowrap">
                             <a href="{{ route('places.show', $place) }}" class="btn btn-sm btn-outline-info">Перегляд</a>
-                            <a href="{{ route('places.edit', $place) }}" class="btn btn-sm btn-outline-warning">Редаг.</a>
-                            <form action="{{ route('places.destroy', $place) }}" method="POST" class="d-inline"
-                                  onsubmit="return confirm('Дійсно видалити це місце?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Видалити</button>
-                            </form>
+                            @can('update', $place)
+                                <a href="{{ route('places.edit', $place) }}" class="btn btn-sm btn-outline-warning">Редаг.</a>
+                            @endcan
+                            @can('delete', $place)
+                                <form action="{{ route('places.destroy', $place) }}" method="POST" class="d-inline"
+                                      onsubmit="return confirm('Дійсно видалити це місце?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Видалити</button>
+                                </form>
+                            @endcan
                         </td>
                     </tr>
                 @empty
